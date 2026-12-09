@@ -3,10 +3,12 @@ import { createRoot } from 'react-dom/client';
 import { siteBase, siteHref } from '../navigation.jsx';
 import { answerQuestion } from './knowledge.js';
 import { startVoice } from './voice.js';
+import { voiceEnabled } from './features.js';
 import style from './guide.css?inline';
 import mascot from './yueyue.webp';
 
 const apiOrigin = 'https://yueyue-leadership-api.hejun-alvin.chatgpt.site';
+const cloudLabel = voiceEnabled ? 'GPT-6 Luna 文字 · GPT-Live 语音' : 'GPT-6 Luna 文字问答';
 const suggestions = ['悦心能做什么？', '推荐一个半导体案例', '怎么联系顾问？'];
 const initialNote = '需要我帮您找什么吗？可以说说团队最近遇到的难题，我陪您找找合适的方法和案例。';
 
@@ -234,9 +236,9 @@ function Guide() {
         <button type="submit" disabled={!draft.trim() || busy}>发送</button>
       </form>
       {mode === 'cloud' && <div className="yy-voice">
-        <button type="button" onClick={speak} aria-pressed={voiceActive}>{voiceActive ? '结束语音' : '与悦悦语音通话'}</button>
-        <span>文字和语音由 OpenAI 处理</span>
-        <audio ref={audio} autoPlay controls hidden={!voiceActive} />
+        {voiceEnabled && <button type="button" onClick={speak} aria-pressed={voiceActive}>{voiceActive ? '结束语音' : '与悦悦语音通话'}</button>}
+        <span>{voiceEnabled ? '文字和语音由 OpenAI 处理' : '云端文字问答由 OpenAI 处理'}</span>
+        {voiceEnabled && <audio ref={audio} autoPlay controls hidden={!voiceActive} />}
       </div>}
       <details className="yy-settings"><summary>对话与动画设置</summary>
         <div><button aria-pressed={still} onClick={toggleWalk}>{still ? '继续散步' : '暂停散步'}</button>
@@ -246,7 +248,7 @@ function Guide() {
         {(mode === 'loading' || mode === 'ready') && <button onClick={() => stopModel()}>{mode === 'loading' ? '取消下载' : '切回官网问答'}</button>}</div>
         {mode !== 'cloud' && <p>官网资料可直接使用。支持的设备可另行下载约 300 MB 本机模型。</p>}
       </details>
-      <div className="yy-mode" role="status">{status || (mode === 'cloud' ? 'GPT-6 Luna 文字 · GPT-Live 语音' : mode === 'ready' ? '本机 AI 已就绪' : '官网问答')}</div>
+      <div className="yy-mode" role="status">{status || (mode === 'cloud' ? cloudLabel : mode === 'ready' ? '本机 AI 已就绪' : '官网问答')}</div>
     </section>}
   </aside>;
 }

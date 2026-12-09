@@ -22,33 +22,30 @@ test('cloud text uses the dedicated project, fixed model and official facts',asy
   assert.equal(r.status,200); assert.equal(r.headers.get('access-control-allow-origin'),origin);
   const result=await r.json(); assert.match(result.text,/官网/); assert.ok(result.sources.includes('contact'));
 });
-test('voice exchanges an SDP offer and returns only the answer',async()=>{
-  const handler=createHandler(async (url,init)=>{
-    assert.ok(url.endsWith('/v1/live/sessions'));
-    const body=JSON.parse(init.body);
-    assert.equal(body.session.model,'gpt-live-1.1'); assert.equal(body.transport.sdp,sdp);
-    assert.match(body.session.instructions,/悦悦/);
-    return Response.json({session:{id:'not-returned'},transport:{sdp}});
-  });
-  assert.deepEqual(await (await handler(req({sdp},'voice'),env)).json(),{sdp});
+test('paused voice rejects a cached client before calling the provider', async () => {
+  const provider = () => assert.fail('voice must not call the provider');
+  const response = await createHandler(provider)(req({sdp}, 'voice'), env);
+  assert.equal(response.status,503);
+  assert.deepEqual(await response.json(),{error:'voice_paused'});
+  assert.equal(response.headers.get('access-control-allow-origin'),origin);
 });
-test('cross-origin requests, large bodies, bogus offers and injected roles are rejected locally',async()=>{
+test('cross-origin requests, large bodies and injected roles are rejected locally',async()=>{
   const handler=createHandler(()=>{throw Error('should not call provider');});
   assert.equal((await handler(req({question:'a'},'text','https://other.test'),env)).status,403);
-  assert.equal((await handler(req({sdp:'invalid'},'voice'),env)).status,400);
   assert.equal((await handler(req({question:'a',history:[{role:'system',content:'a'}]}),env)).status,400);
   assert.equal((await handler(req({question:'a'.repeat(11000)}),env)).status,413);
   const pre=new Request('https://example.test/api/yueyue/text',{method:'OPTIONS',headers:{Origin:origin}});
   assert.equal((await handler(pre,{})).status,204);
   assert.equal((await handler(req({question:'x'}),{})).status,503);
 });
-test('caps voice starts per window and keeps provider errors private',async()=>{
+test('caps text requests per window and keeps provider errors private',async()=>{
   let time=0, calls=0;
   const handler=createHandler(async()=>{calls++;return Response.json({error:'internal details'},{status:401});},()=>time);
-  const call=()=>handler(req({sdp},'voice'),env);
+  const call=()=>handler(req({question:'官网电话？'}),env);
   const first=await call();assert.equal(first.status,502);assert.doesNotMatch(await first.text(),/internal details/);
-  await call();assert.equal((await call()).status,429);assert.equal(calls,2);
-  time+=60000;await call();assert.equal(calls,3);
+  for (let i=1; i<12; i++) await call();
+  assert.equal((await call()).status,429);assert.equal(calls,12);
+  time+=60000;await call();assert.equal(calls,13);
 });
 
 test('cancelling a pending microphone request releases a late stream', async t=>{

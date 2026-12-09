@@ -1,6 +1,7 @@
 import { cards, answerQuestion } from '../src/yueyue/knowledge.js';
 import { inquiryPath } from '../src/classroom/catalog.js';
 import { createContactHandler } from './contact.js';
+import { voiceEnabled } from '../src/yueyue/features.js';
 
 const origins = new Set(['https://www.amachina-yuexin.com', 'https://amachina-yuexin.com', 'https://jerrypl2.github.io']);
 const project = 'proj_nCSWeSyDtq4wdq1cIa28tt5m';
@@ -46,6 +47,7 @@ export function createHandler(upstream = fetch, clock = Date.now) {
       return new Response(null, {status: 204, headers});
     }
     if (request.method !== 'POST') return reply({error: 'method'}, 405);
+    if (voice && !voiceEnabled) return reply({error:'voice_paused'},503);
     if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return reply({error:'media_type'}, 415);
     const max = voice ? 70000 : 10000;
     if (Number(request.headers.get('content-length')) > max) return reply({error:'too_large'}, 413);

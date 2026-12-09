@@ -7,8 +7,6 @@ import {
 } from './Site.jsx';
 import { businessPageTitle } from './business/courses.js';
 import { CourseIndex, CourseDetail, BusinessIndex } from './business/BusinessPages.jsx';
-import { LeadershipModelPage } from './business/LeadershipModelPage.jsx';
-import { leadershipModelPath } from './business/leadership-model.js';
 import { CustomersPage } from './business/CustomersPage.jsx';
 import { customersPath } from './business/customer-feedback.js';
 import { Link } from './navigation.jsx';
@@ -41,7 +39,6 @@ export function App({ initialContactValues } = {}) {
       <Route path="/about" element={<Layout><AboutPage /></Layout>} />
       <Route path={customersPath} element={<Layout><CustomersPage /></Layout>} />
       <Route path="/capability-map" element={<Layout><CapabilityMapPage /></Layout>} />
-      <Route path={leadershipModelPath} element={<Layout><LeadershipModelPage /></Layout>} />
       <Route path="/methods" element={<Layout><MethodsPage /></Layout>} />
       <Route path="/contact" element={<Layout><ContactPage initialValues={initialDraft} /></Layout>} />
       <Route path="/cases" element={<Layout><CasesPage /></Layout>} />

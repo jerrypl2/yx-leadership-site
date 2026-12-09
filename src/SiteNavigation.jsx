@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Link, siteHref } from './navigation.jsx';
 import { asset } from './assets.js';
-import { leadershipModelPath } from './business/leadership-model.js';
 import { customersPath } from './business/customer-feedback.js';
 
 const logoSrc = asset('https://botany-solid-84734790.figma.site/_components/v2/f51628a311779c982c4d8e2f61c4e7fbf4e590ff/image-1.428ac48c.png');
@@ -18,7 +17,6 @@ const menu = [
     { label: '悦心教室', to: '/classroom/' },
     { label: '课程咨询目录', to: '/courses/' },
     { label: '组织能力地图', to: '/capability-map/' },
-    { label: '领导力模型', to: leadershipModelPath },
   ] },
   { title: '案例与观点', links: [
     { label: '案例', to: '/cases/' },

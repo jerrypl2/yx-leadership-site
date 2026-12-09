@@ -3,7 +3,6 @@ import { chromium, devices } from 'playwright';
 import { courses } from '../src/business/courses.js';
 import { topics } from '../src/business/topics.js';
 import { sessions } from '../src/classroom/catalog.js';
-import { leadershipDimensions, leadershipModelPath } from '../src/business/leadership-model.js';
 
 const base = process.argv.includes('--live') ? 'https://www.amachina-yuexin.com' : 'http://127.0.0.1:4183';
 
@@ -23,7 +22,7 @@ async function checkHeaderScroll(page) {
   assert.deepEqual(expected.map(group => group.title),groupNames);
   assert.ok(expected.find(group => group.title === '关于我们').links.some(link => link.name === '客户与口碑'));
   assert.deepEqual(expected.find(group => group.title === '课程体系').links.map(link => link.name),
-    ['悦心教室','课程咨询目录','组织能力地图','领导力模型']);
+    ['悦心教室','课程咨询目录','组织能力地图']);
 
   for (const group of expected) {
     const section = groups.locator('.menu-group').filter({has:page.locator('summary', {hasText:group.title})});
@@ -101,9 +100,7 @@ try {
   await layout.goto(base+'/classroom/');
   const choices = layout.getByRole('navigation',{name:'悦心教室选课方式'});
   const directoryBox=await choices.getByRole('link',{name:'查看课程咨询目录'}).boundingBox();
-  const modelBox=await choices.getByRole('link',{name:'按领导力模型选课'}).boundingBox();
-  assert.ok(directoryBox && modelBox && Math.abs(directoryBox.y-modelBox.y)<1 &&
-    modelBox.x>=directoryBox.x+directoryBox.width-1 && modelBox.x+modelBox.width<=320 && modelBox.y+modelBox.height<568);
+  assert.ok(directoryBox && directoryBox.x >= 0 && directoryBox.x + directoryBox.width <= 320 && directoryBox.y + directoryBox.height < 568);
   await layout.close();
   for (const [device, options] of [['desktop',{viewport:{width:1440,height:900}}],['mobile',devices['iPhone 13']]]) {
     const context = await browser.newContext(options);
@@ -111,18 +108,11 @@ try {
     await page.goto(base+'/');
     await checkHeaderScroll(page);
     const footerNav=page.getByRole('navigation',{name:'页脚导航'});
-    await footerNav.getByRole('link',{name:'领导力模型',exact:true}).click();
-    await page.getByRole('heading',{name:'领导力模型',exact:true}).waitFor();
-    assert.equal(new URL(page.url()).pathname,leadershipModelPath);
     await page.locator('footer').scrollIntoViewIfNeeded();
     await footerNav.getByRole('link',{name:'悦心教室',exact:true}).click();
     const classroomNav=page.getByRole('navigation',{name:'悦心教室选课方式'});
     await classroomNav.waitFor();
     await page.waitForFunction(()=>window.scrollY===0);
-    await classroomNav.getByRole('link',{name:'按领导力模型选课',exact:true}).click();
-    await page.getByRole('heading',{name:'领导力模型',exact:true}).waitFor();
-    assert.equal(new URL(page.url()).pathname,leadershipModelPath);
-    await footerNav.getByRole('link',{name:'悦心教室',exact:true}).click();
     const contactLink=page.locator('footer').getByRole('link',{name:'联系我们',exact:true});
     for (let n=0;n<2;n++) {
       await contactLink.scrollIntoViewIfNeeded();
@@ -150,26 +140,9 @@ try {
     await page.getByRole('link',{name:'管理者与组织领导力'}).click();
     assert.equal(new URL(page.url()).hash,'#area-3');
     await page.locator('#area-3').getByRole('link',{name:courses[0].title,exact:true}).waitFor();
-    await page.locator('#area-3').getByRole('link',{name:'查看领导力模型',exact:true}).click();
-    await page.getByRole('heading',{name:'领导力模型',exact:true}).waitFor();
-    assert.equal(new URL(page.url()).pathname,leadershipModelPath);
-    await page.waitForFunction(()=>window.scrollY===0);
-    assert.equal(await page.locator('.model-aspects article').count(),12);
-    for (const dimension of leadershipDimensions) {
-      await page.getByRole('navigation',{name:'选择领导力维度'}).getByRole('link',{name:new RegExp(dimension.title)}).click();
-      assert.equal(new URL(page.url()).hash,'#'+dimension.id);
-      const region=page.getByRole('region',{name:dimension.title,exact:true});
-      assert.equal(await region.getByRole('heading',{level:3}).count(),3);
-    }
-    await page.locator('#operations').getByRole('link',{name:'咨询「流程与质量」培养方案'}).click();
-    await page.waitForFunction(()=>document.querySelector('#message')?.value.includes('流程管理的5大旋律'));
     await page.goto(base+'/courses/');
-    await page.getByRole('link',{name:'按课名查找',exact:true}).click();
-    await page.getByRole('searchbox',{name:'查找课程'}).fill('团队领导力');
-    await page.waitForFunction(()=>document.querySelectorAll('.course-index a').length===1);
-    await page.getByRole('link',{name:'按领导力模型选课',exact:true}).click();
-    assert.equal(new URL(page.url()).pathname,leadershipModelPath);
-    await page.locator('#development').getByRole('link',{name:'创造杰出绩效的教导',exact:true}).click();
+    await search.fill('创造杰出绩效的教导');
+    await page.locator('.course-index').getByRole('link',{name:/创造杰出绩效的教导/}).click();
     await page.getByRole('heading',{name:'创造杰出绩效的教导',exact:true}).waitFor();
     await page.getByRole('link',{name:'咨询此班次'}).click();
     const coachingSession=sessions.find(s=>s.courseId==='6');
@@ -184,8 +157,6 @@ try {
     assert.ok(await page.evaluate(()=>scrollY>300));
     await footerNav.getByRole('link',{name:'悦心教室',exact:true}).click();
     await page.waitForFunction(()=>scrollY===0);
-    await page.goto(base+leadershipModelPath+'#operations');
-    await page.waitForFunction(()=>Math.abs(document.querySelector('#operations').getBoundingClientRect().top-96)<8);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     for(const topic of topics) {
       await page.goto(base+'/solutions/#'+topic.id);
@@ -200,6 +171,6 @@ try {
     assert.equal(new URL(page.url()).hash,'#sales');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
     await context.close();
-    console.log(device+' passed: course and case navigation, both model entrances, all dimensions, model-to-class and model-to-contact');
+    console.log(device+' passed: course and case navigation, course search, session and contact inquiries');
   }
 } finally { await browser.close(); }
